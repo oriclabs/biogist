@@ -25,3 +25,11 @@ Build outputs are written to `dist/web` and `dist/extension/{chrome,firefox,edge
 
 BioGist is MIT licensed.
 
+
+## History
+
+This repository starts at the extraction. BioGist was developed inside the
+BioLang monorepo under `website/extension/biogist`, and that history is
+preserved there: it is reachable in
+[oriclabs/biolang](https://github.com/oriclabs/biolang) up to commit
+`00a624e`, the commit that removed the sources once this repository existed.
