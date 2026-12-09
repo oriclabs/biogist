@@ -60,6 +60,9 @@
   const core = window.BioGistCore;
   const TYPE_META = core.TYPE_META;
   const escapeHtml = core.escapeHtml;
+  // Page and API values only become links when they are http(s); see core.linkHtml.
+  const isWebUrl = core.isWebUrl;
+  const linkHtml = core.linkHtml;
   const truncate = core.truncate;
   function detectEntitiesFromText(text) { return core.scanText(text); }
 
@@ -230,7 +233,7 @@
         if (type === "file") {
           const viewBtn = document.createElement("button");
           viewBtn.textContent = "\u{1F441}";
-          viewBtn.title = "Download / Copy URL";
+          viewBtn.title = "Open in BioPeek / Download / Copy URL";
           viewBtn.style.cssText = "background:#7c3aed;color:#fff;border:none;padding:2px 6px;border-radius:4px;cursor:pointer;font-size:12px;flex-shrink:0;margin-left:4px;";
           if (activeFilePanel === name) viewBtn.style.background = "#06b6d4"; // highlight if active
           viewBtn.addEventListener("click", (e) => {
@@ -305,11 +308,21 @@
         '<button class="file-panel-close" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:16px;padding:0 4px">&times;</button>' +
       '</div>' +
       '<div style="display:flex;gap:8px">' +
+        '<button class="file-panel-biopeek" style="flex:1;padding:6px;border-radius:6px;border:none;background:#7c3aed;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Open in BioPeek</button>' +
         '<button class="file-panel-download" style="flex:1;padding:6px;border-radius:6px;border:none;background:#06b6d4;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Download</button>' +
         '<button class="file-panel-copy" style="flex:1;padding:6px;border-radius:6px;border:none;background:#334155;color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer">Copy URL</button>' +
       '</div>' +
-      '<div style="font-size:10px;color:#475569;margin-top:6px">Download and drop into BioPeek, or copy URL to paste in viewer.</div>';
+      '<div style="font-size:10px;color:#475569;margin-top:6px">Opens in the BioPeek extension, or in the BioPeek web viewer if the extension is not installed.</div>';
     document.body.appendChild(panel);
+
+    panel.querySelector(".file-panel-biopeek").addEventListener("click", () => {
+      window.BioGistBioPeek.openInBioPeek(chrome, url).then((result) => {
+        showToast(result.via === "biopeek" ? "Opened in BioPeek" : "BioPeek not installed — opened the web viewer");
+        closeFilePanel();
+      }).catch(() => {
+        showToast("Only http(s) links can be opened");
+      });
+    });
 
     panel.querySelector(".file-panel-download").addEventListener("click", () => {
       showToast("Downloading...");
@@ -430,7 +443,7 @@
       const item = document.createElement("div");
       item.style.cssText = "padding:6px 0;border-bottom:1px solid rgba(30,41,59,0.5);";
       item.innerHTML =
-        '<a href="https://pubmed.ncbi.nlm.nih.gov/' + a.pmid + '/" target="_blank" rel="noopener" style="font-size:11px;color:#818cf8;text-decoration:none;display:block;line-height:1.4">' + escapeHtml(a.title) + '</a>' +
+        linkHtml("https://pubmed.ncbi.nlm.nih.gov/" + encodeURIComponent(a.pmid) + "/", a.title, "font-size:11px;color:#818cf8;text-decoration:none;display:block;line-height:1.4") +
         '<div style="font-size:10px;color:#64748b;margin-top:2px">' + escapeHtml(a.authors) + ' &mdash; ' + escapeHtml(a.journal) + ' (' + escapeHtml(a.year) + ')</div>';
       container.appendChild(item);
     });
@@ -438,7 +451,7 @@
     const moreLink = document.createElement("a");
     moreLink.href = "https://pubmed.ncbi.nlm.nih.gov/?term=" + encodeURIComponent(query);
     moreLink.target = "_blank";
-    moreLink.rel = "noopener";
+    moreLink.rel = "noopener noreferrer";
     moreLink.style.cssText = "display:block;text-align:center;font-size:10px;color:#06b6d4;margin-top:6px;text-decoration:none;";
     moreLink.textContent = "More on PubMed \u2192";
     container.appendChild(moreLink);
@@ -464,8 +477,8 @@
     for (const [label, value] of Object.entries(info)) {
       if (value === null || value === undefined || value === "") continue;
       if (label === "Link") continue; // We'll add source links separately at the bottom
-      const displayVal = typeof value === "string" && value.startsWith("http")
-        ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener" style="word-break:break-all">${escapeHtml(value)}</a>`
+      const displayVal = typeof value === "string" && isWebUrl(value)
+        ? linkHtml(value, value, "word-break:break-all")
         : escapeHtml(String(value));
       html += `<div class="detail-row">
         <span class="detail-label">${escapeHtml(label)}</span>
@@ -480,7 +493,7 @@
       html += '<div style="font-size:10px;color:#475569;text-transform:uppercase;font-weight:600;margin-bottom:6px">View on</div>';
       html += '<div style="display:flex;flex-wrap:wrap;gap:6px">';
       links.forEach(l => {
-        html += `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" style="font-size:11px;color:#06b6d4;background:#0f172a;border:1px solid #1e293b;padding:3px 8px;border-radius:4px;text-decoration:none">${escapeHtml(l.label)}</a>`;
+        html += linkHtml(l.url, l.label, "font-size:11px;color:#06b6d4;background:#0f172a;border:1px solid #1e293b;padding:3px 8px;border-radius:4px;text-decoration:none");
       });
       html += '</div></div>';
     }
@@ -1489,7 +1502,8 @@
           $loading.style.display = "none";
           $empty.style.display = "block";
           $empty.querySelector("strong").textContent = "Scan failed";
-          $empty.querySelector("p").innerHTML = 'Close this sidebar and reopen it, then click <b>Scan</b> again. If the problem persists, this may be a restricted page (e.g., browser internal pages) &mdash; use <b>Paste</b> to scan copied text instead.';
+          $empty.querySelector("p").innerHTML = 'BioGist reads a page only when you ask. Click the BioGist toolbar button on this tab, then <b>Scan</b> again, or allow BioGist on this site. Browser pages cannot be scanned &mdash; use <b>Paste</b> to scan copied text instead.';
+          offerSiteAccess(tabId);
           return;
         }
         // Content script injected and scanning — poll for results
@@ -1497,6 +1511,30 @@
       });
     }
     tryInjectAndScan(2);
+  }
+
+  // Scanning a tab needs the activeTab grant from a toolbar click, shortcut or
+  // menu. A sidebar that stays open while the user moves to another tab has
+  // no grant there, so offer to allow the site (an optional permission,
+  // asked for from this click so the browser accepts the request).
+  function offerSiteAccess(tabId) {
+    chrome.tabs.get(tabId, (tab) => {
+      if (chrome.runtime.lastError || !tab || !/^https?:\/\//i.test(tab.url || "")) return;
+      const origin = new URL(tab.url).origin;
+      const btn = document.createElement("button");
+      btn.className = "btn btn-primary";
+      btn.style.cssText = "margin-top:10px;justify-content:center;";
+      btn.textContent = "Allow BioGist on " + new URL(tab.url).hostname;
+      btn.addEventListener("click", () => {
+        chrome.permissions.request({ origins: [origin + "/*"] }, (granted) => {
+          if (chrome.runtime.lastError || !granted) { showToast("Permission not granted"); return; }
+          btn.remove();
+          scanTab(tabId);
+        });
+      });
+      $empty.querySelector("p").appendChild(document.createElement("br"));
+      $empty.querySelector("p").appendChild(btn);
+    });
   }
 
   document.getElementById("btn-scan").addEventListener("click", () => {
@@ -1652,7 +1690,10 @@
       let scanned = 0;
       tabs.forEach(tab => {
         if (tab.url && !tab.url.startsWith("chrome://") && !tab.url.startsWith("chrome-extension://")) {
-          chrome.tabs.sendMessage(tab.id, { type: "scan" }, () => {
+          // Through the background, which injects the content script where
+          // BioGist may read the tab (activeTab or an allowed site) and
+          // skips the rest; nothing is injected ahead of time.
+          chrome.runtime.sendMessage({ type: "inject-and-scan", tabId: tab.id }, () => {
             void chrome.runtime.lastError;
             scanned++;
             if (scanned === tabs.length) {
@@ -1813,53 +1854,58 @@
   // Build toggles after a tick (let storage load first)
   setTimeout(buildEntityTypeToggles, 100);
 
+  // --- Lookup and selection scan (from a page highlight click, or a context
+  // menu action handed over by the background) ---
+  function handleLookup(msg) {
+    // Direct lookup from context menu or BioGist link click
+    const text = (msg.text || "").trim();
+    if (!text) return;
+
+    // Classify and add to entity list if not already present
+    let type, id;
+    if (/^rs\d+$/i.test(text)) {
+      type = "variant"; id = text.toLowerCase();
+    } else if (/^(?:GSE|GSM|GDS|SRR|SRX|SRP|ERR|ERX|ERP|DRR|DRX|DRP|PRJNA|PRJEB|PRJDB)\d+$/i.test(text)) {
+      type = "accession"; id = text.toUpperCase();
+    } else if (/\.(?:fastq|fq|bam|sam|vcf|bed|gff|gtf|fasta|fa|cram)(?:\.gz)?$/i.test(text)) {
+      type = "file"; id = text;
+    } else if (/^(Human|Mouse|Rat|Fruit fly|C\. elegans|Zebrafish|Yeast|Arabidopsis|E\. coli)$/i.test(text)) {
+      type = "species"; id = text;
+    } else {
+      type = "gene"; id = text.toUpperCase();
+    }
+
+    // Ensure entity is in the list
+    if (!allEntities[type]) allEntities[type] = [];
+    const existing = allEntities[type].find(e => (typeof e === "string" ? e : e.id) === id);
+    if (!existing) {
+      allEntities[type].push({ type, id });
+      currentEntities.push({ type, id });
+    }
+    render();
+    selectEntity(type, id);
+  }
+
+  function handleScanText(msg) {
+    // Scan selected text from context menu
+    const text = (msg.text || "").trim();
+    if (text.length < 5) return;
+    const entities = detectEntitiesFromText(text);
+    if (entities.length > 0) {
+      loadEntitiesFromArray(entities);
+      showToast("Found " + entities.length + " entities in selection");
+      document.getElementById("detail-panel").classList.remove("active");
+      render();
+    } else {
+      showToast("No entities found in selection");
+    }
+  }
+
   // --- Message listener (pull model — only handles lookup, scan-text, tab-switched) ---
   chrome.runtime.onMessage.addListener((msg) => {
 
-    if (msg.type === "lookup") {
-      // Direct lookup from context menu or BioGist link click
-      const text = (msg.text || "").trim();
-      if (!text) return;
-
-      // Classify and add to entity list if not already present
-      let type, id;
-      if (/^rs\d+$/i.test(text)) {
-        type = "variant"; id = text.toLowerCase();
-      } else if (/^(?:GSE|GSM|GDS|SRR|SRX|SRP|ERR|ERX|ERP|DRR|DRX|DRP|PRJNA|PRJEB|PRJDB)\d+$/i.test(text)) {
-        type = "accession"; id = text.toUpperCase();
-      } else if (/\.(?:fastq|fq|bam|sam|vcf|bed|gff|gtf|fasta|fa|cram)(?:\.gz)?$/i.test(text)) {
-        type = "file"; id = text;
-      } else if (/^(Human|Mouse|Rat|Fruit fly|C\. elegans|Zebrafish|Yeast|Arabidopsis|E\. coli)$/i.test(text)) {
-        type = "species"; id = text;
-      } else {
-        type = "gene"; id = text.toUpperCase();
-      }
-
-      // Ensure entity is in the list
-      if (!allEntities[type]) allEntities[type] = [];
-      const existing = allEntities[type].find(e => (typeof e === "string" ? e : e.id) === id);
-      if (!existing) {
-        allEntities[type].push({ type, id });
-        currentEntities.push({ type, id });
-      }
-      render();
-      selectEntity(type, id);
-    }
-
-    if (msg.type === "scan-text") {
-      // Scan selected text from context menu
-      const text = (msg.text || "").trim();
-      if (text.length < 5) return;
-      const entities = detectEntitiesFromText(text);
-      if (entities.length > 0) {
-        loadEntitiesFromArray(entities);
-        showToast("Found " + entities.length + " entities in selection");
-        document.getElementById("detail-panel").classList.remove("active");
-        render();
-      } else {
-        showToast("No entities found in selection");
-      }
-    }
+    if (msg.type === "lookup") handleLookup(msg);
+    if (msg.type === "scan-text") handleScanText(msg);
 
     if (msg.type === "tab-switched") {
       currentTabId = msg.tabId || null;
@@ -2108,9 +2154,8 @@
   // ══════════════════════════════════════════════════════════════════
   // Feature: Trigger scan from keyboard shortcut
   // ══════════════════════════════════════════════════════════════════
-  // Listen for trigger-scan from background (keyboard shortcut Ctrl+Shift+S)
-  // Already in message listener but let's make sure it's handled:
-  // (Adding to existing onMessage listener via a check)
+  // The scan-page shortcut (Alt+Shift+S) arrives as a "trigger-scan" pending
+  // action; see the BioGistPending.listen call below.
 
   // ══════════════════════════════════════════════════════════════════
   // Feature: Compare two tabs
@@ -2394,11 +2439,20 @@
     if (urls.length > 20) { showToast("Max 20 URLs at a time"); return; }
 
     const prog = document.getElementById("batch-progress");
-    prog.style.display = "block";
-    prog.textContent = "Starting scan of " + urls.length + " URLs...";
-    document.getElementById("btn-batch-run").disabled = true;
-
-    chrome.runtime.sendMessage({ type: "batch-scan", urls });
+    // Batch pages open in background tabs, which activeTab does not cover.
+    // Ask for just these sites, from this click, instead of holding access
+    // to every site from install time.
+    const origins = [...new Set(urls.map(u => { try { return new URL(u).origin + "/*"; } catch (e) { return null; } }).filter(Boolean))];
+    chrome.permissions.request({ origins }, (granted) => {
+      if (chrome.runtime.lastError || !granted) {
+        showToast("Batch scan needs permission to read those sites");
+        return;
+      }
+      prog.style.display = "block";
+      prog.textContent = "Starting scan of " + urls.length + " URLs...";
+      document.getElementById("btn-batch-run").disabled = true;
+      chrome.runtime.sendMessage({ type: "batch-scan", urls });
+    });
   });
 
   // Listen for batch progress/complete
@@ -2409,11 +2463,21 @@
   // ══════════════════════════════════════════════════════════════════
   // Extend the existing onMessage listener
   const origOnMessage = chrome.runtime.onMessage.hasListeners ? null : null;
+  // Context-menu and keyboard-shortcut actions arrive through storage, not a
+  // message, so they are not lost while this page is still loading (see
+  // pending-action.js). Only the sidebar in the window that asked acts.
+  const myWindowId = new Promise((resolve) => {
+    try {
+      chrome.windows.getCurrent((w) => { void chrome.runtime.lastError; resolve(w ? w.id : null); });
+    } catch (e) { resolve(null); }
+  });
+  window.BioGistPending.listen(chrome, myWindowId, (action) => {
+    if (action.type === "lookup") handleLookup(action);
+    else if (action.type === "scan-text") handleScanText(action);
+    else if (action.type === "trigger-scan") document.getElementById("btn-scan").click();
+  });
+
   chrome.runtime.onMessage.addListener((msg) => {
-    if (msg.type === "trigger-scan") {
-      // Keyboard shortcut triggered scan
-      document.getElementById("btn-scan").click();
-    }
     if (msg.type === "batch-scan-progress") {
       const prog = document.getElementById("batch-progress");
       if (prog) prog.textContent = "Scanning " + msg.done + "/" + msg.total + ": " + (msg.url || "").substring(0, 40) + "...";

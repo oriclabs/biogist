@@ -1,271 +1,177 @@
-// BioGist — Unit tests for entity detection logic
-// Tests the core detection functions from content.js
+// BioGist — Unit tests for the page scan in content.js
+// The real content.js is injected into a minimal page (tests/unit/helpers/
+// fake-page.js) together with the shared gene list and core, the way the
+// background injects it, and asked to scan.
 // Run with: node --test detection.test.js
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { createPage } = require('./helpers/fake-page');
 
-// Extract detection functions from content.js by evaluating in a mock context
-const fs = require('fs');
-const path = require('path');
-
-// Load content.js source
-const contentSrc = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'src', 'extension', 'common', 'content.js'),
-  'utf8'
-);
-
-// Create a sandbox to extract detection functions
-// The content.js is an IIFE — we need to extract the inner functions
-// For testing, we'll replicate the key detection logic
-
-// ── Gene Symbol Set (subset for testing) ──
-const GENE_SYMBOLS = new Set([
-  "TP53","BRCA1","BRCA2","PTEN","RB1","APC","VHL","KRAS","NRAS","BRAF",
-  "PIK3CA","EGFR","ERBB2","HER2","ALK","RET","MET","ROS1","MYC","MYCN",
-  "CDKN2A","CDK4","CDK6","MDM2","ATM","ATR","CHEK2","PALB2","RAD51",
-  "MLH1","MSH2","MSH6","PMS2","JAK2","FLT3","KIT","ABL1","BCR",
-  "GAPDH","ACTB","VEGFA","TNF","IL6","STAT3","ACE2"
-]);
-
-const EXCLUDE = new Set([
-  "THE","AND","FOR","NOT","WITH","FROM","BUT","ALL","ARE","WAS",
-  "SET","MAP","LET","RUN","USE","AGE","END","TOP","CAN","MAY",
-  "HAS","HAD"
-]);
-
-function detectGenes(text) {
-  const results = [];
-  const seen = {};
-  const re = /\b([A-Z][A-Z0-9]{1,9})\b/g;
-  let match;
-  while ((match = re.exec(text)) !== null) {
-    const symbol = match[1];
-    if (!EXCLUDE.has(symbol) && GENE_SYMBOLS.has(symbol)) {
-      if (!seen[symbol]) {
-        seen[symbol] = { type: "gene", id: symbol, count: 1 };
-      } else {
-        seen[symbol].count++;
-      }
-    }
-  }
-  return Object.values(seen);
+function scan(text, extra) {
+  const page = createPage(Object.assign({ text }, extra || {}));
+  page.inject();
+  return page.scan();
 }
+const ofType = (entities, type) => entities.filter(e => e.type === type);
+// Arrays from the page's context are copied so deepStrictEqual compares values.
+const ids = (entities, type) => [...ofType(entities, type).map(e => e.id)];
+const pdbIds = (entities) => [...entities.filter(e => e.subtype === "pdb").map(e => e.id)];
 
-function detectVariants(text) {
-  const results = [];
-  const seen = new Set();
-  let match;
-  const rsRe = /\b(rs\d{3,12})\b/gi;
-  while ((match = rsRe.exec(text)) !== null) {
-    const id = match[1].toLowerCase();
-    if (!seen.has(id)) { seen.add(id); results.push({ type: "variant", id, subtype: "rsid" }); }
-  }
-  const hgvsRe = /\b((?:NM_|NP_|NC_)\d+(?:\.\d+)?:[cpg]\.\S+?)(?=[\s,;)\]]|$)/g;
-  while ((match = hgvsRe.exec(text)) !== null) {
-    if (!seen.has(match[1])) { seen.add(match[1]); results.push({ type: "variant", id: match[1], subtype: "hgvs" }); }
-  }
-  const vcvRe = /\b(VCV\d{9,12})\b/g;
-  while ((match = vcvRe.exec(text)) !== null) {
-    if (!seen.has(match[1])) { seen.add(match[1]); results.push({ type: "variant", id: match[1], subtype: "clinvar" }); }
-  }
-  return results;
-}
-
-function detectAccessions(text) {
-  const results = [];
-  const seen = new Set();
-  let match;
-  const patterns = [
-    { re: /\b(GSE\d{3,8})\b/g, subtype: "geo_series" },
-    { re: /\b(SRR\d{5,10})\b/g, subtype: "sra_run" },
-    { re: /\b(PRJNA\d{4,8})\b/g, subtype: "bioproject" },
-    { re: /\b(ENSG\d{11})\b/g, subtype: "ensembl_gene" },
-    { re: /\b(NM_\d{6,9}(?:\.\d+)?)\b/g, subtype: "refseq" },
-    { re: /\b(10\.\d{4,9}\/[^\s]{5,50})\b/g, subtype: "doi" },
-  ];
-  for (const p of patterns) {
-    while ((match = p.re.exec(text)) !== null) {
-      const id = match[1];
-      if (!seen.has(id)) { seen.add(id); results.push({ type: "accession", id, subtype: p.subtype }); }
-    }
-  }
-  return results;
-}
-
-function detectSpecies(text) {
-  const results = [];
-  const patterns = [
-    { re: /\b(?:Homo sapiens|human)\b/i, name: "Human" },
-    { re: /\b(?:Mus musculus|mouse)\b/i, name: "Mouse" },
-    { re: /\b(?:E\. coli|Escherichia coli)\b/i, name: "E. coli" },
-    { re: /\b(?:Drosophila melanogaster)\b/i, name: "Fruit fly" },
-    { re: /\b(?:Danio rerio|zebrafish)\b/i, name: "Zebrafish" },
-  ];
-  for (const p of patterns) {
-    if (p.re.test(text)) results.push({ type: "species", id: p.name });
-  }
-  return results;
-}
-
-// ── Tests ──
+// ── Genes ──
 
 test('Gene detection — finds known symbols', () => {
-  const text = "The BRCA1 and TP53 genes are associated with cancer risk.";
-  const genes = detectGenes(text);
-  const ids = genes.map(g => g.id);
-  assert.ok(ids.includes("BRCA1"), "Should find BRCA1");
-  assert.ok(ids.includes("TP53"), "Should find TP53");
+  const genes = ids(scan("The BRCA1 and TP53 genes are associated with cancer risk."), "gene");
+  assert.ok(genes.includes("BRCA1"), "Should find BRCA1");
+  assert.ok(genes.includes("TP53"), "Should find TP53");
+});
+
+test('Gene detection — uses the shared HGNC list, not a short list of its own', () => {
+  // Neither symbol was in the ~200 genes content.js used to keep by hand.
+  const genes = ids(scan("Expression of ZNF217 and SLC2A1 was elevated."), "gene");
+  assert.ok(genes.includes("ZNF217"));
+  assert.ok(genes.includes("SLC2A1"));
 });
 
 test('Gene detection — excludes common English words', () => {
-  const text = "THE SET OF ALL GENES CAN MAP TO THIS END.";
-  const genes = detectGenes(text);
-  const ids = genes.map(g => g.id);
-  assert.ok(!ids.includes("THE"), "Should exclude THE");
-  assert.ok(!ids.includes("SET"), "Should exclude SET");
-  assert.ok(!ids.includes("ALL"), "Should exclude ALL");
-  assert.ok(!ids.includes("CAN"), "Should exclude CAN");
-  assert.ok(!ids.includes("MAP"), "Should exclude MAP");
-  assert.ok(!ids.includes("END"), "Should exclude END");
+  const genes = ids(scan("THE SET OF ALL GENES CAN MAP TO THIS END. REST AND IMPACT."), "gene");
+  for (const word of ["THE", "SET", "ALL", "CAN", "MAP", "END", "REST", "IMPACT"]) {
+    assert.ok(!genes.includes(word), "Should exclude " + word);
+  }
 });
 
 test('Gene detection — counts occurrences', () => {
-  const text = "BRCA1 is mutated. BRCA1 testing is important. BRCA1 variants are pathogenic.";
-  const genes = detectGenes(text);
-  const brca1 = genes.find(g => g.id === "BRCA1");
+  const brca1 = ofType(scan("BRCA1 is mutated. BRCA1 testing is important. BRCA1 variants are pathogenic."), "gene").find(g => g.id === "BRCA1");
   assert.ok(brca1, "Should find BRCA1");
   assert.equal(brca1.count, 3, "Should count 3 occurrences");
 });
 
 test('Gene detection — does not find non-gene uppercase words', () => {
-  const text = "HELLO WORLD TESTING RANDOM UPPERCASE WORDS";
-  const genes = detectGenes(text);
-  assert.equal(genes.length, 0, "Should find no genes");
+  assert.equal(ofType(scan("HELLO WORLD TESTING RANDOM UPPERCASE WORDS"), "gene").length, 0);
 });
 
+test('Gene detection — finds hyphenated symbols', () => {
+  assert.ok(ids(scan("Typing of HLA-A and HLA-B alleles."), "gene").includes("HLA-A"));
+});
+
+// ── Variants ──
+
 test('Variant detection — finds rsIDs', () => {
-  const text = "The variant rs28934576 is associated with cancer. Also rs1801133 is relevant.";
-  const variants = detectVariants(text);
-  const ids = variants.map(v => v.id);
-  assert.ok(ids.includes("rs28934576"), "Should find rs28934576");
-  assert.ok(ids.includes("rs1801133"), "Should find rs1801133");
+  const v = ids(scan("The variant rs28934576 is associated with cancer. Also rs1801133 is relevant."), "variant");
+  assert.ok(v.includes("rs28934576"));
+  assert.ok(v.includes("rs1801133"));
 });
 
 test('Variant detection — finds HGVS notation', () => {
-  const text = "The mutation NM_007294.4:c.5266dupC was identified.";
-  const variants = detectVariants(text);
-  assert.ok(variants.length > 0, "Should find HGVS variant");
-  assert.equal(variants[0].subtype, "hgvs");
+  const v = ofType(scan("The mutation NM_007294.4:c.5266dupC was identified."), "variant");
+  assert.ok(v.some(x => x.subtype === "hgvs"));
 });
 
 test('Variant detection — finds ClinVar IDs', () => {
-  const text = "See ClinVar VCV000017599 for details.";
-  const variants = detectVariants(text);
-  const clinvar = variants.find(v => v.subtype === "clinvar");
-  assert.ok(clinvar, "Should find ClinVar ID");
+  assert.ok(ofType(scan("See ClinVar VCV000017599 for details."), "variant").some(v => v.subtype === "clinvar"));
 });
 
 test('Variant detection — deduplicates', () => {
-  const text = "rs28934576 is important. We analyzed rs28934576 again.";
-  const variants = detectVariants(text);
-  const rs = variants.filter(v => v.id === "rs28934576");
-  assert.equal(rs.length, 1, "Should deduplicate rsIDs");
+  const v = ofType(scan("rs28934576 is important. We analyzed rs28934576 again."), "variant");
+  assert.equal(v.filter(x => x.id === "rs28934576").length, 1);
 });
 
+// ── Accessions ──
+
 test('Accession detection — finds GEO series', () => {
-  const text = "Data deposited in GSE62944.";
-  const acc = detectAccessions(text);
-  const geo = acc.find(a => a.id === "GSE62944");
-  assert.ok(geo, "Should find GSE62944");
+  const geo = ofType(scan("Data deposited in GSE62944."), "accession").find(a => a.id === "GSE62944");
+  assert.ok(geo);
   assert.equal(geo.subtype, "geo_series");
 });
 
-test('Accession detection — finds SRA runs', () => {
-  const text = "Sequencing run SRR1234567 was analyzed.";
-  const acc = detectAccessions(text);
-  assert.ok(acc.find(a => a.id === "SRR1234567"), "Should find SRR");
+test('Accession detection — finds SRA runs, BioProject, Ensembl, RefSeq and DOIs', () => {
+  const acc = ofType(scan("Run SRR1234567 in PRJNA289974; gene ENSG00000012048; transcript NM_007294.4; see 10.1038/nrg.2016.49."), "accession");
+  const found = acc.map(a => a.id);
+  assert.ok(found.includes("SRR1234567"));
+  assert.ok(found.includes("PRJNA289974"));
+  assert.ok(found.includes("ENSG00000012048"));
+  assert.ok(acc.some(a => a.subtype === "refseq_mrna"));
+  assert.ok(acc.some(a => a.subtype === "doi"));
 });
 
-test('Accession detection — finds BioProject', () => {
-  const text = "Project PRJNA289974 contains the data.";
-  const acc = detectAccessions(text);
-  assert.ok(acc.find(a => a.id === "PRJNA289974"), "Should find PRJNA");
+// ── PDB IDs ──
+
+test('PDB — IDs named as PDB entries are found', () => {
+  const text = "The structures (PDB 4HHB, PDB ID: 6LU7) and PDB entries 1ABC, 2XYZ and 101M were compared. " +
+    "Coordinates from the Protein Data Bank (3J3Q) and https://www.rcsb.org/structure/1TUP were used.";
+  const found = pdbIds(scan(text));
+  for (const id of ["4HHB", "6LU7", "1ABC", "2XYZ", "101M", "3J3Q", "1TUP"]) {
+    assert.ok(found.includes(id), "Should find " + id + " (found " + found.join(",") + ")");
+  }
 });
 
-test('Accession detection — finds Ensembl gene IDs', () => {
-  const text = "Gene ENSG00000012048 encodes BRCA1.";
-  const acc = detectAccessions(text);
-  assert.ok(acc.find(a => a.id === "ENSG00000012048"), "Should find ENSG");
+test('PDB — everyday tokens with the same shape are not PDB IDs', () => {
+  const text = "Reporter assays on the 3UTR and 5UTR, a 401K plan, 100X coverage, a 2WAY ANOVA, 1DAY later. " +
+    "Bare IDs such as 4HHB without saying PDB are not taken either.";
+  assert.deepStrictEqual(pdbIds(scan(text)), []);
 });
 
-test('Accession detection — finds DOIs', () => {
-  const text = "Published at 10.1038/nrg.2016.49 in Nature.";
-  const acc = detectAccessions(text);
-  const doi = acc.find(a => a.subtype === "doi");
-  assert.ok(doi, "Should find DOI");
+test('PDB — lookalikes are refused even right after "PDB"', () => {
+  const found = pdbIds(scan("PDB analysis of the 3UTR, 5UTR, 2WAY and 1DAY samples; PDB 401K 100X."));
+  assert.deepStrictEqual(found, []);
 });
 
-test('Accession detection — finds RefSeq', () => {
-  const text = "Transcript NM_007294.4 is the reference.";
-  const acc = detectAccessions(text);
-  assert.ok(acc.find(a => a.subtype === "refseq"), "Should find RefSeq");
+// ── Species ──
+
+test('Species detection — finds Human, Mouse, E. coli, case insensitive', () => {
+  assert.ok(ids(scan("This study was conducted in Homo sapiens samples."), "species").includes("Human"));
+  assert.ok(ids(scan("Experiments performed in Mus musculus."), "species").includes("Mouse"));
+  assert.ok(ids(scan("E. coli K-12 strain was used."), "species").includes("E. coli"));
+  assert.ok(ids(scan("The HUMAN genome was sequenced."), "species").includes("Human"));
 });
 
-test('Species detection — finds Human', () => {
-  const text = "This study was conducted in Homo sapiens samples.";
-  const species = detectSpecies(text);
-  assert.ok(species.find(s => s.id === "Human"), "Should detect Human");
+// ── Files ──
+
+test('File links — bio data files on the page are reported', () => {
+  const entities = scan("Data files below.", { links: ["https://example.org/data/sample.vcf.gz", "https://example.org/about.html"] });
+  assert.deepStrictEqual(ids(entities, "file"), ["https://example.org/data/sample.vcf.gz"]);
 });
 
-test('Species detection — finds Mouse', () => {
-  const text = "Experiments performed in Mus musculus.";
-  const species = detectSpecies(text);
-  assert.ok(species.find(s => s.id === "Mouse"), "Should detect Mouse");
-});
-
-test('Species detection — finds E. coli', () => {
-  const text = "E. coli K-12 strain was used.";
-  const species = detectSpecies(text);
-  assert.ok(species.find(s => s.id === "E. coli"), "Should detect E. coli");
-});
-
-test('Species detection — case insensitive', () => {
-  const text = "The HUMAN genome was sequenced.";
-  const species = detectSpecies(text);
-  assert.ok(species.find(s => s.id === "Human"), "Should detect human (case insensitive)");
-});
+// ── Whole page ──
 
 test('Full text scan — real abstract', () => {
-  const abstract = `
+  const entities = scan(`
     Mutations in BRCA1 and BRCA2 are associated with increased risk of breast
     and ovarian cancer in Homo sapiens. We analyzed variant rs80357906 in a cohort
     from GSE62944 (SRP045636, BioProject PRJNA289974). The reference transcript
     NM_007294.4 was used. See 10.1186/s12864-018-4601-5 for full details.
-  `;
-
-  const genes = detectGenes(abstract);
-  const variants = detectVariants(abstract);
-  const accessions = detectAccessions(abstract);
-  const species = detectSpecies(abstract);
-
-  assert.ok(genes.length >= 2, "Should find at least BRCA1, BRCA2");
-  assert.ok(variants.length >= 1, "Should find at least 1 variant");
-  assert.ok(accessions.length >= 3, "Should find GSE, SRP, PRJNA");
-  assert.ok(species.length >= 1, "Should find Human");
+  `);
+  assert.ok(ofType(entities, "gene").length >= 2);
+  assert.ok(ofType(entities, "variant").length >= 1);
+  assert.ok(ofType(entities, "accession").length >= 3);
+  assert.ok(ofType(entities, "species").length >= 1);
 });
 
-test('Empty text returns no entities', () => {
-  assert.equal(detectGenes("").length, 0);
-  assert.equal(detectVariants("").length, 0);
-  assert.equal(detectAccessions("").length, 0);
-  assert.equal(detectSpecies("").length, 0);
+test('Empty and non-bio text return no entities', () => {
+  assert.equal(scan("").length, 0);
+  assert.equal(scan("The quick brown fox jumps over the lazy dog. JavaScript is a programming language.").length, 0);
 });
 
-test('Non-bio text returns no entities', () => {
-  const text = "The quick brown fox jumps over the lazy dog. JavaScript is a programming language.";
-  assert.equal(detectGenes(text).length, 0);
-  assert.equal(detectVariants(text).length, 0);
-  assert.equal(detectAccessions(text).length, 0);
-  assert.equal(detectSpecies(text).length, 0);
+// ── Injection ──
+
+test('Injecting twice keeps one listener; the next scan sees the new page text', () => {
+  const page = createPage({ text: "BRCA1 is mutated." });
+  page.inject();
+  const pushState = page.window.history.pushState;
+  page.inject();
+  page.inject(["content.js"]);
+  assert.equal(page.listeners.length, 1, "one onMessage listener");
+  assert.equal(page.observers, 0, "no MutationObserver is started on injection");
+  assert.strictEqual(page.window.history.pushState, pushState, "history hooks are not wrapped again");
+
+  page.text = "BRCA1 and TP53 are mutated.";
+  const genes = ids(page.scan(), "gene");
+  assert.deepStrictEqual(genes.sort(), ["BRCA1", "TP53"]);
+  assert.equal(page.sent.filter(m => m.type === "entities-detected").length, 1, "one report per scan");
+});
+
+test('Injection alone does not scan or report anything', () => {
+  const page = createPage({ text: "BRCA1 gene mutation in human genome sequencing", title: "Genome paper" });
+  page.inject();
+  assert.equal(page.sent.length, 0);
 });
