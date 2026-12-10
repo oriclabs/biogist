@@ -128,7 +128,7 @@
         const [pType, pName] = key.split(":");
         const chip = document.createElement("span");
         chip.style.cssText = "font-size:11px;padding:2px 8px;border-radius:10px;background:#334155;color:#e2e8f0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;";
-        chip.innerHTML = escapeHtml(pName) + '<span style="color:#64748b;font-size:9px">\u2715</span>';
+        chip.innerHTML = escapeHtml(pName) + '<span style="color:var(--gist-dim);font-size:9px">\u2715</span>';
         chip.addEventListener("click", () => selectEntity(pType, pName));
         chip.querySelector("span").addEventListener("click", (e) => {
           e.stopPropagation();
@@ -190,8 +190,8 @@
         li.className = "entity-item" + (activeEntity === `${type}:${name}` ? " active" : "");
         li.innerHTML = `
           <span class="entity-icon">${meta.icon}</span>
-          <span class="entity-name">${escapeHtml(name)}${source ? '<span style="display:block;font-size:9px;color:#475569;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(source.substring(0, 50)) + '</span>' : ''}</span>
-          ${count && count > 1 ? '<span style="font-size:10px;color:#64748b;margin-left:2px">\u00d7' + count + '</span>' : ''}
+          <span class="entity-name">${escapeHtml(name)}${source ? '<span style="display:block;font-size:9px;color:var(--gist-muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(source.substring(0, 50)) + '</span>' : ''}</span>
+          ${count && count > 1 ? '<span style="font-size:10px;color:var(--gist-dim);margin-left:2px">\u00d7' + count + '</span>' : ''}
           <span class="entity-badge ${meta.cls}">${meta.badge}</span>
         `;
         li.addEventListener("click", () => selectEntity(type, name, item));
@@ -305,14 +305,14 @@
     panel.innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
         '<div style="font-size:12px;color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:8px">' + escapeHtml(name) + '</div>' +
-        '<button class="file-panel-close" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:16px;padding:0 4px">&times;</button>' +
+        '<button class="file-panel-close" style="background:none;border:none;color:var(--gist-dim);cursor:pointer;font-size:16px;padding:0 4px">&times;</button>' +
       '</div>' +
       '<div style="display:flex;gap:8px">' +
         '<button class="file-panel-biopeek" style="flex:1;padding:6px;border-radius:6px;border:none;background:#7c3aed;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Open in BioPeek</button>' +
         '<button class="file-panel-download" style="flex:1;padding:6px;border-radius:6px;border:none;background:#06b6d4;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Download</button>' +
         '<button class="file-panel-copy" style="flex:1;padding:6px;border-radius:6px;border:none;background:#334155;color:#e2e8f0;font-size:12px;font-weight:600;cursor:pointer">Copy URL</button>' +
       '</div>' +
-      '<div style="font-size:10px;color:#475569;margin-top:6px">Opens in the BioPeek extension, or in the BioPeek web viewer if the extension is not installed.</div>';
+      '<div style="font-size:10px;color:var(--gist-muted);margin-top:6px">Opens in the BioPeek extension, or in the BioPeek web viewer if the extension is not installed.</div>';
     document.body.appendChild(panel);
 
     panel.querySelector(".file-panel-biopeek").addEventListener("click", () => {
@@ -366,8 +366,8 @@
       // Show error with retry button
       $detailBody.innerHTML = `
         <div class="detail-placeholder" style="text-align:center">
-          <div style="color:#f87171;margin-bottom:8px">Failed to load details</div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:12px">${escapeHtml(err.message)}</div>
+          <div style="color:var(--gist-danger);margin-bottom:8px">Failed to load details</div>
+          <div style="font-size:11px;color:var(--gist-dim);margin-bottom:12px">${escapeHtml(err.message)}</div>
           <button id="retry-fetch" style="padding:5px 14px;border-radius:6px;border:none;background:#06b6d4;color:#fff;font-size:12px;font-weight:600;cursor:pointer">Retry</button>
         </div>`;
       document.getElementById("retry-fetch").addEventListener("click", () => {
@@ -398,7 +398,7 @@
         );
         const ids = searchResp && searchResp.esearchresult && searchResp.esearchresult.idlist;
         if (!ids || ids.length === 0) {
-          container.innerHTML = '<div style="font-size:11px;color:#475569;text-align:center;padding:8px">No papers found on PubMed.</div>';
+          container.innerHTML = '<div style="font-size:11px;color:var(--gist-muted);text-align:center;padding:8px">No papers found on PubMed.</div>';
           return;
         }
 
@@ -407,7 +407,7 @@
         );
         const result = summaryResp && summaryResp.result;
         if (!result) {
-          container.innerHTML = '<div style="font-size:11px;color:#f87171;text-align:center;padding:8px">Failed to fetch results.</div>';
+          container.innerHTML = '<div style="font-size:11px;color:var(--gist-danger);text-align:center;padding:8px">Failed to fetch results.</div>';
           return;
         }
 
@@ -426,25 +426,25 @@
 
         if (articles.length > 0) await cacheSet(cacheKey, articles);
       } catch (e) {
-        container.innerHTML = '<div style="font-size:11px;color:#f87171;text-align:center;padding:8px">PubMed request failed. Try again.</div>';
+        container.innerHTML = '<div style="font-size:11px;color:var(--gist-danger);text-align:center;padding:8px">PubMed request failed. Try again.</div>';
         return;
       }
     }
 
     if (!articles || articles.length === 0) {
-      container.innerHTML = '<div style="font-size:11px;color:#475569;text-align:center;padding:8px">No papers found on PubMed.</div>';
+      container.innerHTML = '<div style="font-size:11px;color:var(--gist-muted);text-align:center;padding:8px">No papers found on PubMed.</div>';
       return;
     }
 
     // Render inline results
-    container.innerHTML = '<div style="font-size:10px;color:#475569;text-transform:uppercase;font-weight:600;margin-bottom:6px">Related Papers (PubMed)</div>';
+    container.innerHTML = '<div style="font-size:10px;color:var(--gist-muted);text-transform:uppercase;font-weight:600;margin-bottom:6px">Related Papers (PubMed)</div>';
 
     articles.forEach(a => {
       const item = document.createElement("div");
       item.style.cssText = "padding:6px 0;border-bottom:1px solid rgba(30,41,59,0.5);";
       item.innerHTML =
         linkHtml("https://pubmed.ncbi.nlm.nih.gov/" + encodeURIComponent(a.pmid) + "/", a.title, "font-size:11px;color:#818cf8;text-decoration:none;display:block;line-height:1.4") +
-        '<div style="font-size:10px;color:#64748b;margin-top:2px">' + escapeHtml(a.authors) + ' &mdash; ' + escapeHtml(a.journal) + ' (' + escapeHtml(a.year) + ')</div>';
+        '<div style="font-size:10px;color:var(--gist-dim);margin-top:2px">' + escapeHtml(a.authors) + ' &mdash; ' + escapeHtml(a.journal) + ' (' + escapeHtml(a.year) + ')</div>';
       container.appendChild(item);
     });
 
@@ -471,7 +471,7 @@
     }
     // Show occurrence count
     if (entityObj && entityObj.count && entityObj.count > 1) {
-      html += `<div style="font-size:11px;color:#64748b;margin-bottom:8px">Mentioned <strong style="color:#e2e8f0">${entityObj.count} times</strong> on this page</div>`;
+      html += `<div style="font-size:11px;color:var(--gist-dim);margin-bottom:8px">Mentioned <strong style="color:#e2e8f0">${entityObj.count} times</strong> on this page</div>`;
     }
 
     for (const [label, value] of Object.entries(info)) {
@@ -490,7 +490,7 @@
     const links = buildSourceLinks(type, name, info);
     if (links.length > 0) {
       html += '<div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b">';
-      html += '<div style="font-size:10px;color:#475569;text-transform:uppercase;font-weight:600;margin-bottom:6px">View on</div>';
+      html += '<div style="font-size:10px;color:var(--gist-muted);text-transform:uppercase;font-weight:600;margin-bottom:6px">View on</div>';
       html += '<div style="display:flex;flex-wrap:wrap;gap:6px">';
       links.forEach(l => {
         html += linkHtml(l.url, l.label, "font-size:11px;color:#06b6d4;background:#0f172a;border:1px solid #1e293b;padding:3px 8px;border-radius:4px;text-decoration:none");
@@ -523,7 +523,7 @@
       const cmd = "fasterq-dump " + name + " --split-3 -e 8";
       const cmdDiv = document.createElement("div");
       cmdDiv.style.cssText = "margin-top:8px;background:#020617;border:1px solid #334155;border-radius:6px;padding:8px;position:relative;";
-      cmdDiv.innerHTML = `<div style="font-size:10px;color:#64748b;text-transform:uppercase;font-weight:600;margin-bottom:4px;">Download Command</div><code style="font-size:11px;color:#a5f3fc;word-break:break-all;">${escapeHtml(cmd)}</code>`;
+      cmdDiv.innerHTML = `<div style="font-size:10px;color:var(--gist-dim);text-transform:uppercase;font-weight:600;margin-bottom:4px;">Download Command</div><code style="font-size:11px;color:#a5f3fc;word-break:break-all;">${escapeHtml(cmd)}</code>`;
       const copyBtn = document.createElement("button");
       copyBtn.textContent = "Copy";
       copyBtn.style.cssText = "position:absolute;top:6px;right:6px;background:#1e293b;color:#cbd5e1;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600;";
@@ -585,7 +585,7 @@
             // Show citation panel
             const citePanel = document.createElement("div");
             citePanel.style.cssText = "margin-top:10px;background:#020617;border:1px solid #1e293b;border-radius:6px;padding:10px;";
-            citePanel.innerHTML = '<div style="font-size:10px;color:#64748b;text-transform:uppercase;font-weight:600;margin-bottom:6px">Citation</div>' +
+            citePanel.innerHTML = '<div style="font-size:10px;color:var(--gist-dim);text-transform:uppercase;font-weight:600;margin-bottom:6px">Citation</div>' +
               '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">' +
               '<button class="cite-tab" data-fmt="apa" style="padding:2px 8px;border-radius:4px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:10px;cursor:pointer">APA</button>' +
               '<button class="cite-tab" data-fmt="vancouver" style="padding:2px 8px;border-radius:4px;border:1px solid #334155;background:none;color:#94a3b8;font-size:10px;cursor:pointer">Vancouver</button>' +
@@ -1244,7 +1244,7 @@
 
       // Scope
       '<div style="margin-bottom:12px">' +
-        '<div style="font-size:10px;color:#64748b;text-transform:uppercase;font-weight:600;margin-bottom:6px">Scope</div>' +
+        '<div style="font-size:10px;color:var(--gist-dim);text-transform:uppercase;font-weight:600;margin-bottom:6px">Scope</div>' +
         '<label style="display:block;font-size:12px;color:#e2e8f0;margin:3px 0;cursor:pointer"><input type="radio" name="exp-scope" value="current" checked style="margin-right:6px">Current view</label>' +
         '<label style="display:block;font-size:12px;color:#e2e8f0;margin:3px 0;cursor:pointer"><input type="radio" name="exp-scope" value="all" style="margin-right:6px">All tabs</label>' +
         '<label style="display:block;font-size:12px;color:#e2e8f0;margin:3px 0;cursor:pointer"><input type="radio" name="exp-scope" value="pinned" style="margin-right:6px">Pinned only</label>' +
@@ -1253,7 +1253,7 @@
       // Include types
       '<div style="margin-bottom:12px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
-          '<span style="font-size:10px;color:#64748b;text-transform:uppercase;font-weight:600">Include</span>' +
+          '<span style="font-size:10px;color:var(--gist-dim);text-transform:uppercase;font-weight:600">Include</span>' +
           '<button id="exp-select-all" style="font-size:10px;color:#06b6d4;background:none;border:none;cursor:pointer">Select all</button>' +
         '</div>' +
         '<div id="exp-types" style="display:grid;grid-template-columns:1fr 1fr;gap:2px">' +
@@ -1266,7 +1266,7 @@
 
       // Format
       '<div style="margin-bottom:12px">' +
-        '<div style="font-size:10px;color:#64748b;text-transform:uppercase;font-weight:600;margin-bottom:6px">Format</div>' +
+        '<div style="font-size:10px;color:var(--gist-dim);text-transform:uppercase;font-weight:600;margin-bottom:6px">Format</div>' +
         '<label style="display:block;font-size:12px;color:#e2e8f0;margin:3px 0;cursor:pointer"><input type="radio" name="exp-format" value="ids" style="margin-right:6px">Plain text (IDs only)</label>' +
         '<label style="display:block;font-size:12px;color:#e2e8f0;margin:3px 0;cursor:pointer"><input type="radio" name="exp-format" value="json" checked style="margin-right:6px">JSON (with details)</label>' +
         '<label style="display:block;font-size:12px;color:#e2e8f0;margin:3px 0;cursor:pointer"><input type="radio" name="exp-format" value="markdown" style="margin-right:6px">Markdown</label>' +
@@ -2078,7 +2078,7 @@
       if (existing) {
         const delBtn = document.createElement("button");
         delBtn.className = "btn";
-        delBtn.style.cssText = "font-size:10px;margin-top:4px;width:100%;justify-content:center;color:#f87171;";
+        delBtn.style.cssText = "font-size:10px;margin-top:4px;width:100%;justify-content:center;color:var(--gist-danger);";
         delBtn.textContent = "Delete Note";
         delBtn.addEventListener("click", () => {
           delete entityNotes[key];
@@ -2207,7 +2207,7 @@
       const jaccard = shared.length / (onlyA.length + shared.length + onlyB.length) || 0;
 
       body.innerHTML = '<div style="text-align:center;font-size:11px;color:#94a3b8;padding:6px 0;border-bottom:1px solid #1e293b;margin-bottom:8px">' +
-        'Only A: <b style="color:#f87171">' + onlyA.length + '</b> &nbsp; Shared: <b style="color:#4ade80">' + shared.length + '</b> &nbsp; Only B: <b style="color:#f87171">' + onlyB.length + '</b> &nbsp; Similarity: <b>' + (jaccard * 100).toFixed(0) + '%</b></div>';
+        'Only A: <b style="color:var(--gist-danger)">' + onlyA.length + '</b> &nbsp; Shared: <b style="color:#4ade80">' + shared.length + '</b> &nbsp; Only B: <b style="color:var(--gist-danger)">' + onlyB.length + '</b> &nbsp; Similarity: <b>' + (jaccard * 100).toFixed(0) + '%</b></div>';
 
       const cols = document.createElement("div");
       cols.className = "compare-cols";
@@ -2224,7 +2224,7 @@
           d.textContent = (meta.icon || "") + " " + r.join(":");
           col.appendChild(d);
         });
-        if (items.length === 0) col.innerHTML += '<div class="compare-item" style="color:#475569;font-style:italic">None</div>';
+        if (items.length === 0) col.innerHTML += '<div class="compare-item" style="color:var(--gist-muted);font-style:italic">None</div>';
         return col;
       }
 
@@ -2298,7 +2298,7 @@
       });
 
       body.appendChild(grid);
-      body.innerHTML += '<div style="font-size:10px;color:#475569;margin-top:12px;text-align:center">Each cell shows how many tabs contain both entity types. Across ' + tabIds.length + ' scanned tabs.</div>';
+      body.innerHTML += '<div style="font-size:10px;color:var(--gist-muted);margin-top:12px;text-align:center">Each cell shows how many tabs contain both entity types. Across ' + tabIds.length + ' scanned tabs.</div>';
       $matrixPanel.classList.add("visible");
     });
   }
@@ -2319,7 +2319,7 @@
   function renderHistory() {
     const body = document.getElementById("history-body");
     if (historyData.length === 0) {
-      body.innerHTML = '<div style="text-align:center;color:#475569;padding:40px;font-size:12px">No history yet. Scan some pages to start tracking.</div>';
+      body.innerHTML = '<div style="text-align:center;color:var(--gist-muted);padding:40px;font-size:12px">No history yet. Scan some pages to start tracking.</div>';
       return;
     }
 
@@ -2363,7 +2363,7 @@
     html += '</select></div>';
 
     // Stats
-    html += '<div style="font-size:10px;color:#64748b;margin-bottom:8px">' + sorted.length + ' unique entities' + (historyTypeFilter !== "all" || historySearchFilter ? ' (filtered)' : '') + ' across ' + historyData.length + ' total detections</div>';
+    html += '<div style="font-size:10px;color:var(--gist-dim);margin-bottom:8px">' + sorted.length + ' unique entities' + (historyTypeFilter !== "all" || historySearchFilter ? ' (filtered)' : '') + ' across ' + historyData.length + ' total detections</div>';
 
     // Group by date
     const byDate = {};
@@ -2382,7 +2382,7 @@
           '<span style="font-size:12px">' + (meta.icon || "") + '</span>' +
           '<span class="history-item-id">' + escapeHtml(e.id) + '</span>' +
           '<span class="entity-badge ' + (meta.cls || "") + '" style="font-size:8px">' + (meta.badge || e.type) + '</span>' +
-          '<span style="font-size:9px;color:#64748b">\u00d7' + e.count + '</span>' +
+          '<span style="font-size:9px;color:var(--gist-dim)">\u00d7' + e.count + '</span>' +
           '<span class="history-item-src" title="' + escapeHtml(e.lastTitle || "") + '">' + escapeHtml((e.lastTitle || "").substring(0, 30)) + '</span>' +
           '<span class="history-item-time">' + time + '</span>' +
           '</div>';
@@ -2390,7 +2390,7 @@
     }
 
     if (sorted.length === 0) {
-      html += '<div style="text-align:center;color:#475569;padding:20px;font-size:12px">No matches for current filter.</div>';
+      html += '<div style="text-align:center;color:var(--gist-muted);padding:20px;font-size:12px">No matches for current filter.</div>';
     }
 
     body.innerHTML = html;
@@ -2419,7 +2419,7 @@
   document.getElementById("btn-close-history").addEventListener("click", () => $historyPanel.classList.remove("visible"));
   document.getElementById("btn-clear-history").addEventListener("click", () => {
     chrome.runtime.sendMessage({ type: "clear-entity-history" });
-    document.getElementById("history-body").innerHTML = '<div style="text-align:center;color:#475569;padding:40px;font-size:12px">History cleared.</div>';
+    document.getElementById("history-body").innerHTML = '<div style="text-align:center;color:var(--gist-muted);padding:40px;font-size:12px">History cleared.</div>';
     showToast("History cleared");
   });
 
