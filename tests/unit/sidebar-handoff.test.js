@@ -150,7 +150,7 @@ test("BioPeek link: without BioPeek, the web viewer opens with the URL after #",
   assert.strictEqual(result.via, "web");
   assert.strictEqual(calls.created.length, 1);
   const opened = new URL(calls.created[0].url);
-  assert.strictEqual(opened.origin + opened.pathname, "https://biolang.dev/viewer");
+  assert.strictEqual(opened.origin + opened.pathname, "https://peek.biolang.dev/");
   assert.strictEqual(opened.search, "", "nothing in the query string, which the server would see");
   assert.strictEqual(new URLSearchParams(opened.hash.slice(1)).get("url"), file);
 });

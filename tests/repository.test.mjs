@@ -58,7 +58,7 @@ test("manifests name Oric Labs as author, carry no email address and link to bio
     const m = JSON.parse(text);
     assert.equal(m.author, "Oric Labs", browser);
     assert.ok(!/@[a-z0-9-]+\.(com|org|net|io)\b/i.test(text.replace(/"id": "[^"]+@oriclabs\.com"/, "")), `${browser} manifest has an email address`);
-    assert.equal(m.homepage_url, "https://biolang.dev", browser);
+    assert.equal(m.homepage_url, "https://gist.biolang.dev/", browser);
   }
 });
 
@@ -112,5 +112,18 @@ test("extension pages take their version label from the manifest", async () => {
   for (const page of PAGES) {
     const html = await readFile(new URL(`../dist/extension/chrome/${page}`, import.meta.url), "utf8");
     assert.doesNotMatch(html, /(BioPeek|BioGist|BioKhoj)?\s*<span>v\d+\.\d+|\b(BioPeek|BioGist|BioKhoj) v\d+\.\d+/, page);
+  }
+});
+
+test("the web app stands alone at gist.biolang.dev and works offline", async () => {
+  const html = await readFile(new URL("../dist/web/index.html", import.meta.url), "utf8");
+  // It used to sit inside a biolang.dev page with the site's header and loader.
+  assert.doesNotMatch(html, /data-component=|src="main\.js"/);
+  assert.match(html, /<body class="[^"]*\bcomponents-loaded\b/); // the shared stylesheet hides an unmarked page
+  const sw = await readFile(new URL("../dist/web/sw.js", import.meta.url), "utf8");
+  const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.ok(sw.includes(`const CACHE_NAME = "biogist-web-${version}";`));
+  for (const [, file] of sw.match(/const SHELL = \[([^\]]+)\]/)[1].matchAll(/"([^"]+)"/g)) {
+    await readFile(new URL(`../dist/web/${file === "./" ? "index.html" : file}`, import.meta.url));
   }
 });

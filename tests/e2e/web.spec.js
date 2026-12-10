@@ -120,3 +120,16 @@ test("keyboard: an entity can be chosen with Tab and Enter", async ({ page, cont
   await expect(first).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#detail-title")).not.toHaveText("Details");
 });
+
+test("the page shows at once and loads without errors", async ({ page, context }) => {
+  await useStandIns(context);
+  const errors = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await openApp(page);
+  // Really shown: the shared stylesheet keeps an unmarked page at opacity 0,
+  // and Playwright counts that as visible.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("main")).opacity)).toBe("1");
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
+});

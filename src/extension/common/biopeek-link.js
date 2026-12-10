@@ -22,7 +22,7 @@
     firefox: ["biopeek@oriclabs.com"]
   };
   var DEV_ID_KEY = "biopeek_extension_id";
-  var WEB_VIEWER = "https://biolang.dev/viewer";
+  var WEB_VIEWER = "https://peek.biolang.dev/";
 
   function isWebUrl(url) {
     return /^https?:\/\//i.test(String(url || ""));

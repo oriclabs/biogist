@@ -31,7 +31,7 @@ Default shortcuts: Alt+Shift+G toggles the sidebar, Alt+Shift+S scans the page (
 
 ## BioPeek hand-off
 
-"Open in BioPeek" sends a file link to the BioPeek extension with `runtime.sendMessage(<BioPeek id>, { type: "open-url", url })`, trying BioPeek's store ids (see `src/extension/common/biopeek-link.js`). If BioPeek is not installed it opens https://biolang.dev/viewer with the link after `#`. To use an unpacked BioPeek, store its id in `chrome.storage.local` under `biopeek_extension_id`.
+"Open in BioPeek" sends a file link to the BioPeek extension with `runtime.sendMessage(<BioPeek id>, { type: "open-url", url })`, trying BioPeek's store ids (see `src/extension/common/biopeek-link.js`). If BioPeek is not installed it opens https://peek.biolang.dev/ with the link after `#`. To use an unpacked BioPeek, store its id in `chrome.storage.local` under `biopeek_extension_id`.
 
 BioGist is MIT licensed.
 
