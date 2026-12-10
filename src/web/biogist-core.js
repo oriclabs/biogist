@@ -240,13 +240,31 @@
 
   // ── Detection Functions ────────────────────────────────────────────
 
+  // Author lists write a name as surname and initials: "Kayode APP,
+  // Galanakis CM, Hounhouigan DJ". Initials can spell a gene symbol (APP,
+  // CM, JUN), so a symbol of up to three letters is not a gene when it
+  // follows a capitalised surname and sits beside another "Surname XX"
+  // entry. Prose such as "Human APP, BACE1 and PSEN1" is not an author
+  // list: BACE1 is not a surname with initials.
+  var AUTHOR = "\\p{Lu}[\\p{L}'\u2019-]+ \\p{Lu}{1,3}";
+  var SURNAME_BEFORE = new RegExp("(?:^|[\\s,;(])\\p{Lu}[\\p{L}'\u2019-]+ $", "u");
+  var AUTHOR_AFTER = new RegExp("^[,;]\\s*(?:and\\s+)?" + AUTHOR + "\\b", "u");
+  var AUTHOR_BEFORE = new RegExp(AUTHOR + "[,;]\\s*(?:and\\s+)?\\p{Lu}[\\p{L}'\u2019-]+ $", "u");
+  function inAuthorList(text, index, symbol) {
+    if (!/^[A-Z]{1,3}$/.test(symbol)) return false;
+    var before = text.substring(Math.max(0, index - 80), index);
+    if (!SURNAME_BEFORE.test(before)) return false;
+    var after = text.substring(index + symbol.length, index + symbol.length + 60);
+    return AUTHOR_AFTER.test(after) || AUTHOR_BEFORE.test(before);
+  }
+
   function detectGenes(text) {
     var seen = {};
     var re = /\b([A-Z][A-Z0-9]{1,9})\b/g;
     var match;
     while ((match = re.exec(text)) !== null) {
       var symbol = match[1];
-      if (!EXCLUDE.has(symbol) && GENE_SYMBOLS.has(symbol)) {
+      if (!EXCLUDE.has(symbol) && GENE_SYMBOLS.has(symbol) && !inAuthorList(text, match.index, symbol)) {
         if (!seen[symbol]) {
           seen[symbol] = { type: "gene", id: symbol, position: match.index, count: 1, snippet: getSnippet(text, match.index) };
         } else {
@@ -1113,6 +1131,7 @@
   window.BioGistCore = {
     GENE_SYMBOLS: GENE_SYMBOLS,
     EXCLUDE: EXCLUDE,
+    inAuthorList: inAuthorList,
     TYPE_META: TYPE_META,
     SPECIES_DATA: SPECIES_DATA,
     escapeHtml: escapeHtml,

@@ -80,3 +80,9 @@ test("both backgrounds load the shared background scripts", async () => {
   const firefox = await manifest("firefox");
   assert.deepEqual(firefox.background.scripts, ["pending-action.js", "background-core.js", "background.js"]);
 });
+
+test("the web app and the extension use the same detection core", async () => {
+  const web = await readFile(new URL("../src/web/biogist-core.js", import.meta.url), "utf8");
+  const ext = await readFile(new URL("../src/extension/common/biogist-core.js", import.meta.url), "utf8");
+  assert.equal(ext.replace(/\r\n/g, "\n"), web.replace(/\r\n/g, "\n"), "src/extension/common/biogist-core.js differs from src/web/biogist-core.js; copy the web one over");
+});

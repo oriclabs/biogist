@@ -23,6 +23,7 @@
   var core = window.BioGistCore;
   var GENE_SYMBOLS = core.GENE_SYMBOLS;
   var EXCLUDE = core.EXCLUDE;
+  var inAuthorList = core.inAuthorList;
 
   // ── Detection Functions ──────────────────────────────────────────────────
 
@@ -42,7 +43,7 @@
     var match;
     while ((match = re.exec(text)) !== null) {
       var symbol = match[1];
-      if (!EXCLUDE.has(symbol) && GENE_SYMBOLS.has(symbol)) {
+      if (!EXCLUDE.has(symbol) && GENE_SYMBOLS.has(symbol) && !inAuthorList(text, match.index, symbol)) {
         if (!seen[symbol]) {
           seen[symbol] = { type: "gene", id: symbol, position: match.index, count: 1, snippet: getSnippet(text, match.index) };
         } else {

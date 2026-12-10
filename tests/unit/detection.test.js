@@ -20,6 +20,21 @@ const pdbIds = (entities) => [...entities.filter(e => e.subtype === "pdb").map(e
 
 // ── Genes ──
 
+test('Gene detection — author initials in a reference are not genes', () => {
+  // From a lactic acid bacteria paper: "APP" and "CM" are Kayodé's and Galanakis's initials.
+  const text = 'Genera of lactic acid bacteria isolated from a maize dough. Kayodé APP, Galanakis CM, Hounhouigan DJ. Food Microbiol 2026.';
+  assert.deepStrictEqual(ids(scan(text), 'gene'), []);
+  assert.deepStrictEqual(ids(scan('Smith J, Kayodé APP. A study.'), 'gene'), []);
+  assert.deepStrictEqual(ids(scan("O'Brien JUN, Müller CM and colleagues found JUN up."), 'gene'), ['JUN']);
+});
+
+test('Gene detection — gene lists in prose are still genes', () => {
+  assert.deepStrictEqual(ids(scan('Human APP, BACE1 and PSEN1 were expressed.'), 'gene'), ['APP', 'BACE1', 'PSEN1']);
+  assert.deepStrictEqual(ids(scan('Mutant APP, PSEN1 and Tau mice.'), 'gene'), ['APP', 'PSEN1']);
+  assert.deepStrictEqual(ids(scan('In Alzheimer disease, APP and MAPT are central.'), 'gene'), ['APP', 'MAPT']);
+});
+
+
 test('Gene detection — finds known symbols', () => {
   const genes = ids(scan("The BRCA1 and TP53 genes are associated with cancer risk."), "gene");
   assert.ok(genes.includes("BRCA1"), "Should find BRCA1");
