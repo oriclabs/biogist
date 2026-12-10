@@ -2043,6 +2043,7 @@
   function addNoteUI(type, name) {
     const key = type + ":" + name;
     const container = document.createElement("div");
+    container.className = "note-ui";
     container.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid #1e293b;";
 
     const existing = entityNotes[key] || "";
@@ -2095,16 +2096,20 @@
   }
 
   // Hook into detail panel rendering — observe when it opens
+  // The details are drawn after their lookups finish, which replaces the body
+  // and used to wipe the note section, so saved notes never showed. Watch the
+  // body too, and add the section once the details (not the spinner) are in.
   const detailObserver = new MutationObserver(() => {
     if ($detail.classList.contains("active") && activeEntity) {
       const [type, ...rest] = activeEntity.split(":");
       const name = rest.join(":");
-      if (!$detailBody.querySelector(".note-box") && !$detailBody.querySelector(".note-input")) {
+      if (!$detailBody.querySelector(".note-ui") && !$detailBody.querySelector(".spinner-wrap")) {
         addNoteUI(type, name);
       }
     }
   });
   detailObserver.observe($detail, { attributes: true, attributeFilter: ["class"] });
+  detailObserver.observe($detailBody, { childList: true });
 
   // ══════════════════════════════════════════════════════════════════
   // Feature: PubMed search in source links
