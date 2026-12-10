@@ -12,6 +12,7 @@
 - **Firefox matches Chrome:** it scans on request only, with "Allow BioGist on <site>" when access is needed.
 - **Shortcuts:** Alt+Shift+G toggles the sidebar and Alt+Shift+S scans, in both browsers. Ctrl+Shift+S was Firefox's screenshot shortcut.
 - **BioPeek:** data-file links open in BioPeek when it's installed, and in the biolang.dev viewer otherwise.
+- **Notes show again:** a saved note disappeared from an entity's details as soon as its lookups finished, so notes seemed lost. Notes, pins, history and settings from 1.1.0 all carry over.
 - **Safe links:** only http(s) links become clickable.
 - **Contrast:** text meets WCAG AA in both themes.
 
