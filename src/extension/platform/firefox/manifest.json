@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "description": "Get the biological gist of any research paper. Auto-detects genes, variants, and datasets on any webpage.",
   "author": "Oric Labs",
-  "homepage_url": "https://lang.bio",
+  "homepage_url": "https://biolang.dev",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -17,7 +17,12 @@
     "contextMenus",
     "scripting",
     "tabs",
-    "webNavigation"
+    "webNavigation",
+    "alarms"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "sidebar_action": {
     "default_panel": "sidebar.html",
@@ -25,24 +30,30 @@
     "default_title": "BioGist"
   },
   "background": {
-    "scripts": ["background.js"]
+    "scripts": [
+      "pending-action.js",
+      "background-core.js",
+      "background.js"
+    ]
   },
-  "content_scripts": [{
-    "matches": ["<all_urls>"],
-    "js": ["content.js"],
-    "run_at": "document_idle"
-  }],
   "action": {
-    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" },
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
     "default_title": "BioGist — Toggle sidebar"
   },
   "commands": {
     "_execute_action": {
-      "suggested_key": { "default": "Ctrl+Shift+G", "mac": "Command+Shift+G" },
+      "suggested_key": {
+        "default": "Alt+Shift+G"
+      },
       "description": "Toggle BioGist sidebar"
     },
     "scan-page": {
-      "suggested_key": { "default": "Ctrl+Shift+S", "mac": "Command+Shift+S" },
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
       "description": "Scan current page"
     }
   },
@@ -50,7 +61,9 @@
     "gecko": {
       "id": "biogist@oriclabs.com",
       "data_collection_permissions": {
-        "required": ["none"],
+        "required": [
+          "none"
+        ],
         "optional": []
       }
     }

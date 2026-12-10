@@ -5,127 +5,24 @@
 (function() {
   "use strict";
 
+  // The background injects this file each time a scan is asked for. A second
+  // copy would add another message listener and history hooks, so every
+  // message would be answered twice; the first copy is kept, and it answers
+  // the "scan" message the background sends after injecting.
+  if (window.__biogistLoaded) return;
+  window.__biogistLoaded = true;
+
   var detected = [];
   var highlighted = false;
 
-  // ── Gene Symbol Set (~200 clinically/research-relevant symbols) ──────────
+  // ── Gene Symbol Set ─────────────────────────────────────────────────────
+  // The background injects hgnc-symbols.js and biogist-core.js before this
+  // file, so the page scan uses the same HGNC list and exclusion words as the
+  // sidebar instead of a second, shorter list kept by hand.
 
-  var GENE_SYMBOLS = new Set([
-    // Tumor suppressors & oncogenes
-    "TP53","BRCA1","BRCA2","PTEN","RB1","APC","VHL","WT1","NF1","NF2",
-    "CDKN2A","CDKN2B","SMAD4","FBXW7","BAP1","SMARCB1","STK11","MEN1",
-    "TSC1","TSC2","PTCH1","SUFU",
-    "MYC","MYCN","MYCL","KRAS","NRAS","HRAS","BRAF","RAF1",
-    "PIK3CA","PIK3CB","PIK3R1","AKT1","AKT2","AKT3","MTOR",
-    "EGFR","ERBB2","ERBB3","HER2","ALK","RET","MET","ROS1",
-    "FGFR1","FGFR2","FGFR3","FGFR4","FLT3","KIT","PDGFRA","PDGFRB",
-    "ABL1","BCR","JAK2","JAK1","JAK3","STAT3","STAT5A","STAT5B",
-    "CDK4","CDK6","CDK2","CCND1","CCNE1","MDM2","MDM4",
-    "MAP2K1","MAP2K2","MAP3K1","MAPK1",
-    "CTNNB1","AXIN1","AXIN2","GSK3B","LEF1","TCF7",
-    "NOTCH1","NOTCH2","NOTCH3","NOTCH4",
-
-    // DNA damage repair
-    "ATM","ATR","CHEK1","CHEK2","PALB2","RAD51","RAD51C","RAD51D",
-    "BRIP1","BARD1","NBN","MRE11","POLE","POLD1","MUTYH","FANCA","FANCC",
-
-    // Mismatch repair
-    "MLH1","MSH2","MSH6","PMS2","EPCAM",
-
-    // Epigenetics
-    "DNMT3A","DNMT3B","DNMT1","TET2","TET1","IDH1","IDH2",
-    "EZH2","SUZ12","EED","ARID1A","ARID1B","ARID2",
-    "SMARCA4","SMARCA2","KMT2A","KMT2C","KMT2D",
-    "SETD2","NSD1","NSD2","CREBBP","EP300",
-
-    // Hematologic
-    "NPM1","CEBPA","RUNX1","GATA1","GATA2","SPI1","FLI1",
-    "PAX5","EBF1","IKZF1","IKZF3","BCL2","BCL6","MCL1",
-    "MYD88","CARD11","CD79A","CD79B","BTK","PLCG2",
-    "ASXL1","CALR","MPL","SF3B1","SRSF2","U2AF1","ZRSR2",
-
-    // Signaling & growth factors
-    "VEGFA","KDR","FGF2","PDGFB","TGFB1","TGFB2",
-    "SMAD2","SMAD3","BMP4","WNT1","WNT3A","SHH","GLI1","GLI2","SMO",
-    "IL6","IL2","IL7","IL10","IL1B","TNF","IFNG","CSF2",
-
-    // Stem cell & development
-    "SOX2","POU5F1","NANOG","KLF4","LIN28A","LIN28B",
-    "TERT","TERC","DKC1","FOXL2","DICER1",
-
-    // Housekeeping / reference genes
-    "GAPDH","ACTB","HPRT1","B2M","RPLP0","TBP","HMBS",
-
-    // Neurodegenerative
-    "APP","PSEN1","PSEN2","APOE","MAPT","GRN","C9orf72",
-    "SOD1","FUS","TARDBP","SNCA","LRRK2","PARK2","PINK1","GBA",
-    "HTT","FMR1","DYRK1A","MECP2",
-
-    // Cardiovascular & metabolic
-    "LDLR","PCSK9","APOB","MTHFR","F5","F2","SERPINA1",
-    "MYBPC3","MYH7","SCN5A","KCNQ1","KCNH2","LMNA","TTN","RYR2",
-
-    // Pharmacogenomics
-    "CYP2D6","CYP2C19","CYP2C9","CYP3A4","CYP3A5","CYP1A2","CYP2B6",
-    "DPYD","UGT1A1","TPMT","NUDT15","SLCO1B1","ABCB1","VKORC1","NAT2",
-
-    // Inherited disease
-    "CFTR","DMD","SMN1","SMN2","HBB","HBA1","HBA2","G6PD",
-    "PKD1","PKD2","COL1A1","COL1A2","GJB2","PAH","GAA","GLA",
-    "HEXA","HEXB","SMPD1","NPC1","ATP7B",
-
-    // Immune / immuno-oncology
-    "CD274","PDCD1","CTLA4","LAG3","HAVCR2","TIGIT",
-    "CD8A","CD4","FOXP3","CD19","MS4A1","CD38","TNFRSF17",
-    "IFNGR1","IFNGR2",
-
-    // COVID / infectious disease
-    "ACE2","TMPRSS2","FURIN","BSG","DPP4",
-
-    // Transcription factors & master regulators
-    "MYB","JUN","FOS","ETS1","SRF","NFKB1","RELA","SP1",
-    "TP63","TP73","GATA3","FOXA1","AR","ESR1","ESR2","PGR",
-
-    // RNA biology
-    "DROSHA","DGCR8","AGO2","XIST",
-
-    // Other frequently studied
-    "PARP1","PARP2","AURKA","AURKB","PLK1","WEE1","TTK",
-    "SRC","LYN","FYN","NTRK1","NTRK2","NTRK3",
-    "IGF1R","INSR","ERCC1","MGMT",
-
-    // Chromatin / histone
-    "ATRX","DAXX","H3F3A","HIST1H3B","PBRM1","KDM5C","KDM6A",
-    "STAG2","RAD21","SMC1A","SMC3","BCOR","CUX1"
-  ]);
-
-  // Common English words & abbreviations to reject (avoids false-positive gene matches)
-  var EXCLUDE = new Set([
-    "THE","AND","FOR","NOT","ARE","BUT","WAS","HAS","HAD","HIS","HER","ITS",
-    "ALL","CAN","DID","GET","GOT","LET","MAY","NEW","NOW","OLD","OUR","OWN",
-    "SAY","SHE","TOO","USE","WAY","WHO","BOY","DAD","MOM","SET","TRY","ASK",
-    "MEN","RUN","TOP","YES","ADD","AGE","AGO","END","FAR","FEW",
-    "URL","PDF","CSV","TSV","TXT","PNG","JPG","SVG","API","AWS","GCP","CPU",
-    "GPU","RAM","SSD","USB","MAC","USA","NIH","FDA","CDC",
-    "DOI","PMID","NCI","MIT","BSD","GPL","HTTP","HTML","CSS","SQL",
-    "GIT","YAML","JSON","TOML","WASM","REST","POST","FROM","WITH","THAT",
-    "THIS","HAVE","BEEN","WILL","THAN","EACH","MAKE","LIKE","LONG","MANY",
-    "MOST","MUCH","MUST","NAME","NEED","NEXT","ONLY","OPEN","OVER","PART",
-    "PLAN","PLAY","READ","REAL","SAME","SAVE","SHOW","SIDE","SIZE","SOME",
-    "SORT","STEP","STOP","SUCH","SURE","TAKE","TELL","TEST","TEXT","THEN",
-    "THEY","TIME","TRUE","TURN","TYPE","UNIT","UPON","USED","USER","VERY",
-    "WANT","WELL","WENT","WHAT","WHEN","WIDE","WORD","WORK","YEAR","ALSO",
-    "BACK","CALL","COME","DOES","DOWN","EVEN","FIND","GIVE","GOES",
-    "GOOD","HELP","HERE","HIGH","HOME","IDEA","INTO","JUST","KEEP",
-    "KIND","KNOW","LAST","LATE","LEFT","LIFE","LINE","LIST","LIVE","LOOK",
-    "MADE","MAIN","MEAN","MOVE","NOTE","PAGE","PASS","PATH","PICK","PULL",
-    "PUSH","RATE","RULE","SCAN","SELF","SEND","VIEW","WAIT","WALK","WEEK",
-    "ZERO","BEST","BOTH","CASE","CITY","COPY","DATA","DATE","DAYS","DONE",
-    "DRAW","DROP","EDIT","FAIL","FAST","FILE","FILL","FLAG","FLOW","FORM",
-    "FREE","FULL","HEAD","HOLD","HOST","ICON","INFO","ITEM",
-    "JOIN","JUMP","KEYS","LACK","LAND","LEAD","LINK","LOAD","LOCK",
-    "LOOP","LOSS","MARK","MASK","MASS","MATH","MODE"
-  ]);
+  var core = window.BioGistCore;
+  var GENE_SYMBOLS = core.GENE_SYMBOLS;
+  var EXCLUDE = core.EXCLUDE;
 
   // ── Detection Functions ──────────────────────────────────────────────────
 
@@ -191,6 +88,23 @@
     return Object.values(seen);
   }
 
+  // A PDB ID has the same shape as everyday tokens: 3UTR, 5UTR, 2WAY, 1DAY,
+  // 401K, 100X. Shape alone cannot tell 4HHB from 3UTR, so an ID only counts
+  // when "PDB" (or "Protein Data Bank", or an RCSB/PDBe entry link) comes
+  // shortly before it, as in "PDB 4HHB", "PDB ID: 6LU7" or "PDB entries
+  // 1ABC, 2XYZ and 3DEF". Words that are never IDs are refused outright.
+  var PDB_LOOKALIKES = /^\d(?:UTR|DAY|WAY|D[A-Z]?|K|X|ST|ND|RD|TH|PM|AM)$/;
+  var PDB_CONTEXT = /\bPDB\b|Protein Data Bank|rcsb\.org\/(?:structure|pdb)|pdbe?\/entry/i;
+  var PDB_CONTEXT_CHARS = 60;
+
+  function isPdbMention(text, id, pos) {
+    if (!/[A-Z]/.test(id.slice(1))) return false;   // all digits: a number
+    // Leading digits are collapsed so 401K and 100X are tested as 4K and 1X.
+    if (PDB_LOOKALIKES.test(id.replace(/^(\d)\d*/, "$1"))) return false;
+    var before = text.substring(Math.max(0, pos - PDB_CONTEXT_CHARS), pos);
+    return PDB_CONTEXT.test(before);
+  }
+
   function detectAccessions(text) {
     var results = [];
     var seen = new Set();
@@ -226,8 +140,9 @@
       { re: /\b(NM_\d{6,9}(?:\.\d+)?)\b/g, subtype: "refseq_mrna" },
       { re: /\b(NP_\d{6,9}(?:\.\d+)?)\b/g, subtype: "refseq_protein" },
       { re: /\b(NC_\d{6,9}(?:\.\d+)?)\b/g, subtype: "refseq_chromosome" },
-      // PDB IDs (4-char: digit + letter + 2 alphanum)
-      { re: /\b(\d[A-Z][A-Z0-9]{2})\b/g, subtype: "pdb" },
+      // PDB IDs (digit 1-9 + 3 letters/digits, e.g. 4HHB, 6LU7, 101M); only
+      // where the text names the PDB, see isPdbMention
+      { re: /\b([1-9][A-Z0-9]{3})\b/g, subtype: "pdb", accept: isPdbMention },
       // PubMed IDs (PMID: prefix)
       { re: /PMID:\s*(\d{5,9})/g, subtype: "pubmed" },
       // DOI
@@ -239,6 +154,7 @@
       p.re.lastIndex = 0;
       while ((match = p.re.exec(text)) !== null) {
         var id = match[1];
+        if (p.accept && !p.accept(text, id, match.index)) continue;
         var key = p.subtype + ":" + id;
         if (!seen.has(key)) {
           seen.add(key);
@@ -646,13 +562,13 @@
     }
   }
 
-  // ── Auto-Scan Heuristic ──────────────────────────────────────────────────
+  // ── Bio-page heuristic (decides whether an SPA navigation is re-scanned) ─
 
   function isBioPage() {
     // Skip our own tools — they contain bio keywords but aren't research pages
     var host = document.location.hostname;
     var path = document.location.pathname;
-    if (host === "lang.bio" || host === "localhost" || host === "127.0.0.1") return false;
+    if (host === "biolang.dev" || host === "localhost" || host === "127.0.0.1") return false;
     if (/viewer|studio|playground|biogist/i.test(path)) return false;
 
     var meta = "";
@@ -665,106 +581,10 @@
     return /gene|genom|protein|sequenc|variant|mutation|snp|rna\b|dna\b|bioinformatics|pubmed|ncbi|biorxiv|medrxiv|nature\.com\/ng|nature\.com\/nbt|cell\.com|sciencedirect|nih\.gov|ebi\.ac\.uk|ensembl|uniprot|clinvar|omim|genbank|pdb\.org|rcsb/i.test(text);
   }
 
-  // PDF pages: extract text and run entity detection
-  if (isPdfPage()) {
-    setTimeout(function() {
-      extractPdfText().then(function(pdfText) {
-        if (pdfText.length < 50) return;
-        var pdfDetected = [];
-        pdfDetected = pdfDetected.concat(detectGenes(pdfText));
-        pdfDetected = pdfDetected.concat(detectVariants(pdfText));
-        pdfDetected = pdfDetected.concat(detectAccessions(pdfText));
-        pdfDetected = pdfDetected.concat(detectSpecies(pdfText));
-        if (pdfDetected.length > 0) {
-          detected = pdfDetected;
-          try {
-            chrome.runtime.sendMessage({
-              type: "entities-detected",
-              entities: detected,
-              pageText: pdfText,
-              url: location.href,
-              title: document.title || "PDF Document"
-            });
-            chrome.runtime.sendMessage({ type: "badge-count", count: detected.length });
-          } catch (e) {}
-        }
-      });
-    }, 1000);
-  }
-
-  // Only auto-scan on pages that look biological; debounce until DOM stabilises
-  else if (document.body && isBioPage()) {
-    var scanTimeout = null;
-    var hasScanned = false;
-
-    function debouncedScan() {
-      if (hasScanned) return;
-      hasScanned = true;
-      try { chrome.runtime.sendMessage({ type: "scanning" }); } catch(e) {}
-      detected = scanPage();
-      if (detected.length > 0) {
-        var pageText = document.body ? document.body.innerText.substring(0, 500000) : "";
-        try {
-          chrome.runtime.sendMessage({
-            type: "entities-detected",
-            entities: detected,
-            pageText: pageText,
-            url: location.href,
-            title: document.title
-          });
-          chrome.runtime.sendMessage({ type: "badge-count", count: detected.length });
-        } catch (e) {}
-      }
-    }
-
-    // Wait for DOM to stabilise — use MutationObserver with 2s debounce
-    var observer = new MutationObserver(function() {
-      clearTimeout(scanTimeout);
-      scanTimeout = setTimeout(function() {
-        observer.disconnect();
-        debouncedScan();
-      }, 2000);
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-
-    // Fallback: scan after 5s even if DOM keeps changing
-    setTimeout(function() {
-      observer.disconnect();
-      debouncedScan();
-    }, 5000);
-  }
-
-  // ── Inject file into BioPeek when opened from BioGist ──
-  // If we're on the viewer page with ?source=biogist, read stored file and inject
-  if (location.href.includes("lang.bio/viewer") || location.href.includes("localhost") && location.href.includes("viewer")) {
-    var params = new URLSearchParams(location.search);
-    if (params.get("source") === "biogist") {
-      chrome.storage.session.get("biogistFile", function(data) {
-        if (data.biogistFile && data.biogistFile.content) {
-          var f = data.biogistFile;
-          // Wait for viewer to initialize, then inject the file
-          var injectAttempts = 0;
-          var injectInterval = setInterval(function() {
-            injectAttempts++;
-            var dropZone = document.getElementById("vw-drop-zone");
-            if (dropZone || injectAttempts > 30) {
-              clearInterval(injectInterval);
-              if (dropZone) {
-                // Create a synthetic file drop
-                var blob = new Blob([f.content], { type: "text/plain" });
-                var file = new File([blob], f.name, { type: "text/plain" });
-                var dt = new DataTransfer();
-                dt.items.add(file);
-                var dropEvent = new DragEvent("drop", { dataTransfer: dt, bubbles: true });
-                dropZone.dispatchEvent(dropEvent);
-              }
-              // Clean up stored file
-              chrome.storage.session.remove("biogistFile");
-            }
-          }, 500);
-        }
-      });
-    }
-  }
+  // No scan starts on load. The script is only injected when the user asks
+  // for a scan, and the background follows the injection with a "scan"
+  // message; scanning here as well would record every page in the history
+  // twice. (The BioPeek hand-off that used to live here is now a message
+  // from the sidebar to BioPeek, see biopeek-link.js.)
 
 })();

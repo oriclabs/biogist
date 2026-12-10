@@ -211,6 +211,21 @@
     return d.innerHTML;
   }
 
+  // Links built from page or API data. Only http(s) becomes a link: escaping
+  // stops a value breaking the markup but not a javascript: or data: URL.
+  // The href is escaped by hand because escapeHtml (innerHTML) leaves quotes
+  // alone, and a quote would end the attribute. noreferrer keeps the
+  // extension page's URL from the site.
+  function isWebUrl(url) {
+    return /^https?:\/\//i.test(String(url == null ? "" : url));
+  }
+
+  function linkHtml(url, text, style) {
+    if (!isWebUrl(url)) return escapeHtml(String(text));
+    var href = String(url).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return '<a href="' + href + '" target="_blank" rel="noopener noreferrer"' + (style ? ' style="' + style + '"' : "") + ">" + escapeHtml(String(text)) + "</a>";
+  }
+
   function truncate(s, max) {
     return s.length > max ? s.slice(0, max) + "..." : s;
   }
@@ -1101,6 +1116,8 @@
     TYPE_META: TYPE_META,
     SPECIES_DATA: SPECIES_DATA,
     escapeHtml: escapeHtml,
+    isWebUrl: isWebUrl,
+    linkHtml: linkHtml,
     truncate: truncate,
     getSnippet: getSnippet,
     detectGenes: detectGenes,

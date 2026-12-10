@@ -23,6 +23,16 @@ Build outputs are written to `dist/web` and `dist/extension/{chrome,firefox,edge
 - `src/extension/platform` — browser-specific manifests and background scripts
 - `tests` — entity detection, export, and repository-shape tests
 
+## Permissions
+
+BioGist reads a page only when asked. The content script is injected on demand (`activeTab` + `scripting`) after a toolbar click, the scan shortcut or the context menu; nothing is injected into pages by the manifest. Batch scan and "Allow BioGist on this site" ask at that moment for the optional host permission of just the sites involved. Scan results per tab are kept in `storage.session`, so they survive the browser stopping the background worker.
+
+Default shortcuts: Alt+Shift+G toggles the sidebar, Alt+Shift+S scans the page (the old Ctrl+Shift+B/G/S are taken by the browsers).
+
+## BioPeek hand-off
+
+"Open in BioPeek" sends a file link to the BioPeek extension with `runtime.sendMessage(<BioPeek id>, { type: "open-url", url })`, trying BioPeek's store ids (see `src/extension/common/biopeek-link.js`). If BioPeek is not installed it opens https://biolang.dev/viewer with the link after `#`. To use an unpacked BioPeek, store its id in `chrome.storage.local` under `biopeek_extension_id`.
+
 BioGist is MIT licensed.
 
 
