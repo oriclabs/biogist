@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BioGist</title>
 <style>
+  /* Text greys and red per theme: each reaches 4.5:1 on its theme's backgrounds. */
+  body { --gist-dim: #94a3b8; --gist-muted: #8494a9; --gist-danger: #f87171; }
+  body.light-theme { --gist-dim: #475569; --gist-muted: #526073; --gist-danger: #b91c1c; }
+  #btn-scan-all { background: #334155; color: #e2e8f0; }
+
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
@@ -236,7 +241,7 @@
   }
   .detail-label {
     font-size: 11px;
-    color: #64748b;
+    color: var(--gist-dim);
     min-width: 80px;
     text-transform: uppercase;
     font-weight: 600;
@@ -256,7 +261,7 @@
   .detail-placeholder {
     padding: 30px 14px;
     text-align: center;
-    color: #475569;
+    color: var(--gist-muted);
     font-size: 12px;
   }
 
@@ -281,7 +286,7 @@
   .empty-state {
     padding: 40px 20px;
     text-align: center;
-    color: #475569;
+    color: var(--gist-muted);
   }
   .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
   .empty-state p { font-size: 12px; margin-top: 4px; }
@@ -368,9 +373,9 @@
   /* --- Compare columns --- */
   .compare-cols { display: flex; gap: 4px; flex: 1; overflow-y: auto; }
   .compare-col { flex: 1; min-width: 0; }
-  .compare-col-header { font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b; padding: 6px 8px; text-align: center; }
+  .compare-col-header { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--gist-dim); padding: 6px 8px; text-align: center; }
   .compare-item { font-size: 11px; padding: 3px 8px; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .compare-only { color: #f87171; }
+  .compare-only { color: var(--gist-danger); }
   .compare-shared { color: #4ade80; }
 
   /* --- Matrix grid --- */
@@ -379,11 +384,11 @@
   .matrix-label { font-size: 9px; color: #94a3b8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 2px; }
 
   /* --- History timeline --- */
-  .history-date { font-size: 10px; font-weight: 700; color: #64748b; padding: 8px 0 4px; border-bottom: 1px solid #1e293b; margin-bottom: 4px; }
+  .history-date { font-size: 10px; font-weight: 700; color: var(--gist-dim); padding: 8px 0 4px; border-bottom: 1px solid #1e293b; margin-bottom: 4px; }
   .history-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 11px; }
   .history-item-id { color: #f1f5f9; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .history-item-src { font-size: 9px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
-  .history-item-time { font-size: 9px; color: #475569; flex-shrink: 0; }
+  .history-item-src { font-size: 9px; color: var(--gist-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+  .history-item-time { font-size: 9px; color: var(--gist-muted); flex-shrink: 0; }
 
   /* --- Note editor --- */
   .note-box { background: rgba(251,191,36,0.08); border-left: 3px solid #fbbf24; padding: 8px 10px; border-radius: 0 6px 6px 0; margin: 6px 0; font-size: 11px; color: #fbbf24; }
@@ -455,7 +460,7 @@
   body.light-theme .empty-state { color: #64748b; }
   body.light-theme .btn { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
   body.light-theme .btn:hover { background: #cbd5e1; }
-  body.light-theme .btn-primary { background: #0891b2; color: #fff; }
+  body.light-theme .btn-primary { background: #0e7490; color: #fff; }
   body.light-theme .btn-primary:hover { background: #0e7490; }
   body.light-theme #tab-selector { background: #fff; border-color: #e2e8f0; }
   body.light-theme #tab-select { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
@@ -508,7 +513,7 @@
       </div>
     </div>
     <button class="btn" id="btn-settings" title="Settings">&#x2699;</button>
-    <button class="btn" id="btn-clear" title="Clear all" style="font-size:11px;color:#f87171">Clear</button>
+    <button class="btn" id="btn-clear" title="Clear all" style="font-size:11px;color: var(--gist-danger)">Clear</button>
     <button class="btn" id="btn-paste-text" title="Paste text to scan" style="font-size:11px">Paste</button>
     <button class="btn btn-primary" id="btn-scan" title="Scan current page">Scan</button>
   </div>
@@ -519,7 +524,7 @@
   <select id="tab-select" style="flex:1;padding:3px 6px;border-radius:4px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:11px;cursor:pointer;">
     <option value="current">Current tab</option>
   </select>
-  <button id="btn-scan-all" title="Scan all open tabs" style="padding:2px 6px;border-radius:4px;border:none;background:#334155;color:#94a3b8;font-size:10px;cursor:pointer;white-space:nowrap">Scan All</button>
+  <button id="btn-scan-all" title="Scan all open tabs" style="padding:2px 6px;border-radius:4px;border:none;font-size:10px;cursor:pointer;white-space:nowrap">Scan All</button>
 </div>
 
 <!-- Search -->
@@ -565,7 +570,7 @@
       <span class="setting-label">Theme</span>
       <div class="toggle" id="toggle-theme" data-key="theme"></div>
     </div>
-    <div style="font-size:10px;color:#475569;margin:-4px 0 8px;text-align:right">Light / Dark</div>
+    <div style="font-size:10px;color: var(--gist-muted);margin:-4px 0 8px;text-align:right">Light / Dark</div>
     <div class="setting-row">
       <span class="setting-label">Auto-scan bio pages</span>
       <div class="toggle on" id="toggle-autoscan" data-key="autoscan"></div>
@@ -594,7 +599,7 @@
       <a href="https://github.com/oriclabs/biogist/issues" target="_blank" style="font-size:11px;color:#06b6d4;text-decoration:none">Report Issue / Request Feature &#8594;</a>
     </div>
     <div style="margin-top:8px">
-      <a href="https://biolang.dev" target="_blank" rel="noopener noreferrer" style="font-size:11px;color:#475569;text-decoration:none">BioGist v1.1 &mdash; Oric Labs</a>
+      <a href="https://biolang.dev" target="_blank" rel="noopener noreferrer" style="font-size:11px;color: var(--gist-muted);text-decoration:none">BioGist v1.1 &mdash; Oric Labs</a>
     </div>
   </div>
 </div>
@@ -607,7 +612,7 @@
   </div>
   <div style="padding:8px 14px;display:flex;gap:6px;border-bottom:1px solid #1e293b">
     <select id="compare-a" style="flex:1;padding:4px;border-radius:4px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:11px"></select>
-    <span style="color:#64748b;font-size:11px;align-self:center">vs</span>
+    <span style="color: var(--gist-dim);font-size:11px;align-self:center">vs</span>
     <select id="compare-b" style="flex:1;padding:4px;border-radius:4px;border:1px solid #334155;background:#020617;color:#e2e8f0;font-size:11px"></select>
     <button class="btn btn-primary" id="btn-compare-run" style="font-size:10px;padding:4px 8px">Compare</button>
   </div>
@@ -628,7 +633,7 @@
   <div class="overlay-header">
     <button class="detail-back" id="btn-close-history">&#8592; Back</button>
     <span class="detail-title" style="flex:1">Entity History</span>
-    <button class="btn" id="btn-clear-history" style="font-size:10px;color:#f87171">Clear</button>
+    <button class="btn" id="btn-clear-history" style="font-size:10px;color: var(--gist-danger)">Clear</button>
   </div>
   <div id="history-body" class="overlay-body"></div>
 </div>
@@ -641,7 +646,7 @@
   </div>
   <div class="overlay-body">
     <textarea id="batch-urls" placeholder="Paste URLs, one per line...&#10;https://pubmed.ncbi.nlm.nih.gov/12345678&#10;https://www.nature.com/articles/..." style="width:100%;height:120px;padding:8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:11px;resize:vertical;font-family:inherit"></textarea>
-    <div id="batch-progress" style="font-size:11px;color:#64748b;margin:8px 0;display:none"></div>
+    <div id="batch-progress" style="font-size:11px;color: var(--gist-dim);margin:8px 0;display:none"></div>
     <button class="btn btn-primary" id="btn-batch-run" style="width:100%;margin-top:8px;justify-content:center">Scan All URLs</button>
   </div>
 </div>
