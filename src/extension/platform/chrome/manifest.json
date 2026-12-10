@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "BioGist",
   "short_name": "BioGist",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Get the biological gist of any research paper. Auto-detects genes, variants, and datasets on any webpage.",
   "author": "Oric Labs",
   "homepage_url": "https://biolang.dev",

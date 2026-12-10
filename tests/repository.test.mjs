@@ -13,7 +13,7 @@ test("build emits every supported target", async () => {
 
 test("browser packages use the same product version", async () => {
   const versions = await Promise.all(BROWSERS.map(async browser => (await manifest(browser)).version));
-  assert.deepEqual(new Set(versions), new Set(["1.1.0"]));
+  assert.deepEqual(new Set(versions), new Set(["1.2.0"]));
 });
 
 test("browser packages contain every runtime entry point", async () => {
