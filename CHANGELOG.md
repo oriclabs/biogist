@@ -17,6 +17,7 @@
 - **Contrast:** text meets WCAG AA in both themes.
 
 ### Web app
+- **New address: gist.biolang.dev.** The web app is published from this repository instead of a copy on biolang.dev, which redirects there. It no longer loads the biolang.dev header, and scanning pasted text works offline once the page has been opened. The extensions' homepage link points there.
 - **Layout:** source text, entities and details sit side by side, so the details of the chosen entity are always in view. On a phone, choosing an entity scrolls to its details.
 - **Scanning:** *Scan text* and *Scan page* are separate, and the examples scan as soon as they're clicked.
 - **Context:** each entity shows the text it was found in.
